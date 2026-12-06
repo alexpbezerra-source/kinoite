@@ -6,7 +6,7 @@ name: kinoite
 description: This is my personal OS image.
 
 # the base image to build on top of (FROM) and the version tag to use
-base-image: ghcr.io/ublue-os/silverblue-main
+base-image: ghcr.io/ublue-os/kinoite-main
 image-version: latest # You can pin to a specific version of Fedora as well
 
 # module configuration, executed in order
@@ -17,29 +17,60 @@ modules:
       - source: system
         destination: / # copies files/system/* (* means everything inside it) into your image's root folder /
 
-  - type: dnf
-    repos:
-      copr:
-        - atim/starship
-    install:
-      packages:
-        - micro
-        - starship
+  - type: script
+    snippets:
+      # 1. Ensure /var/opt or appropriate directory symlinks exist to prevent cpio errors
+      - mkdir -p /var/opt
+      - dnf config-manager addrepo --id=mozilla --set=baseurl=https://packages.mozilla.org/rpm/firefox --set=gpgkey=https://packages.mozilla.org/rpm/firefox/signing-key.gpg --set=gpgcheck=1 --set=repo_gpgcheck=0 --set=priority=10
+      - dnf makecache --refresh
+      - |
+        cat << 'EOF' > /etc/yum.repos.d/google-chrome.repo
+        [google-chrome]
+        name=google-chrome
+        baseurl=http://dl.google.com/linux/chrome/rpm/stable/x86_64
+        skip_if_unavailable=True
+        gpgcheck=1
+        gpgkey=https://dl.google.com/linux/linux_signing_key.pub
+        enabled=1
+        enabled_metadata=1
+        EOF
+
+      - |
+        cat << 'EOF' > /etc/yum.repos.d/microsoft-edge.repo
+        [microsoft-edge]
+        name=microsoft-edge
+        baseurl=https://packages.microsoft.com/yumrepos/edge-stable
+        enabled=1
+        gpgcheck=1
+        gpgkey=https://packages.microsoft.com/keys/microsoft.asc
+        EOF
+
+  - type: dnf  
+
     remove:
       packages:
-        # example: removing firefox (in favor of the flatpak)
-        # "firefox" is the main package, "firefox-langpacks" is a dependency
         - firefox
-        - firefox-langpacks # also remove firefox dependency (not required for all packages, this is a special case)
+        - firefox-langpacks
+    
+    install:
+      packages:
+        - steam
+        - google-chrome-stable
+        - distrobox
+        - kate
+        - btop
+        - gnome-disk-utility
+        - ptyxis
+        - korganizer
+        - papers
+        - firefox
+        - firefox-l10n-pt-BR
+        - vkBasalt
+        - microsoft-edge-stable
+        - openssl3-libs
+        - vlc
+        - gnome-boxes
 
-  - type: default-flatpaks
-    configurations:
-      - notify: true # Send notification after install/uninstall is finished (true/false)
-        scope: system
-        # If no repo information is specified, Flathub will be used by default
-        install: # system flatpaks we want all users to have and not remove
-          - org.mozilla.firefox
-          - org.gnome.Loupe
-      - scope: user # Also add Flathub user repo, but no user packages
-
+  
+  
   - type: signing # this sets up the proper policy & signing files for signed images to work fully
