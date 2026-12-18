@@ -21,6 +21,8 @@ modules:
     snippets:
       # 1. Ensure /var/opt or appropriate directory symlinks exist to prevent cpio errors
       - mkdir -p /var/opt
+      - dnf config-manager addrepo --id=mozilla --set=baseurl=https://packages.mozilla.org/rpm/firefox --set=gpgkey=https://packages.mozilla.org/rpm/firefox/signing-key.gpg --set=gpgcheck=1 --set=repo_gpgcheck=0 --set=priority=10
+      - dnf makecache --refresh
       
       - |
         cat << 'EOF' > /etc/yum.repos.d/google-chrome.repo
@@ -45,8 +47,12 @@ modules:
         EOF
 
   - type: dnf  
-  
-           
+
+    remove:
+      packages:
+        - firefox
+        - firefox-langpacks
+
     install:
       packages:
         - steam
